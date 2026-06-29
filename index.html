@@ -1,0 +1,1234 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#050d1a" />
+  <title>蝴蝶 · 陶喆</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Ma+Shan+Zheng&family=Noto+Serif+SC:wght@300;400;600;700&display=swap');
+
+    *, *::before, *::after {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    :root {
+      --ink:       #0a1628;
+      --deep-blue: #0d2044;
+      --ocean:     #1a3a6e;
+      --gold:      #c8a96e;
+      --mist:      rgba(200, 169, 110, 0.15);
+      --white:     #f5f0e8;
+      --soft:      rgba(245, 240, 232, 0.7);
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--ink);
+      font-family: 'Noto Serif SC', 'STSong', serif;
+      color: var(--white);
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    /* ── Canvas background ── */
+    #bg-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 0;
+    }
+
+    /* ── Butterfly SVG layer ── */
+    #butterfly-layer {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+      pointer-events: none;
+    }
+
+    /* ── Main content ── */
+    .scene {
+      position: fixed;
+      inset: 0;
+      z-index: 2;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px 20px;
+    }
+
+    /* ── Song title block ── */
+    .title-block {
+      text-align: center;
+      margin-bottom: 36px;
+      opacity: 0;
+      transform: translateY(20px);
+      animation: fadeUp 1.4s ease forwards 0.6s;
+    }
+
+    .song-name {
+      font-family: 'Ma Shan Zheng', cursive, serif;
+      font-size: clamp(56px, 18vw, 96px);
+      color: var(--white);
+      letter-spacing: 0.12em;
+      line-height: 1;
+      text-shadow:
+        0 0 40px rgba(200,169,110,0.6),
+        0 0 80px rgba(200,169,110,0.25),
+        0 2px 4px rgba(0,0,0,0.8);
+      position: relative;
+    }
+
+    .song-name::after {
+      content: '';
+      display: block;
+      margin: 14px auto 0;
+      width: 60px;
+      height: 1px;
+      background: linear-gradient(to right, transparent, var(--gold), transparent);
+    }
+
+    .artist-name {
+      margin-top: 10px;
+      font-size: clamp(13px, 3.5vw, 16px);
+      letter-spacing: 0.5em;
+      color: var(--gold);
+      font-weight: 300;
+      text-transform: uppercase;
+    }
+
+    /* ── Lyric quote ── */
+    .lyric-block {
+      text-align: center;
+      max-width: 340px;
+      margin-bottom: 44px;
+      opacity: 0;
+      transform: translateY(16px);
+      animation: fadeUp 1.4s ease forwards 1.2s;
+    }
+
+    .lyric-mark {
+      font-size: 36px;
+      color: var(--gold);
+      opacity: 0.35;
+      line-height: 0.6;
+      margin-bottom: 6px;
+    }
+
+    .lyric-text {
+      font-size: clamp(15px, 4.2vw, 20px);
+      line-height: 2;
+      color: var(--soft);
+      letter-spacing: 0.12em;
+      font-weight: 300;
+      position: relative;
+    }
+
+    .lyric-text span {
+      display: block;
+    }
+
+    .lyric-text .highlight {
+      color: var(--gold);
+      font-weight: 400;
+    }
+
+    /* ── Music player ── */
+    .player-wrapper {
+      opacity: 0;
+      transform: translateY(16px);
+      animation: fadeUp 1.4s ease forwards 1.8s;
+    }
+
+    .player-card {
+      background: rgba(13, 32, 68, 0.6);
+      border: 1px solid rgba(200, 169, 110, 0.2);
+      border-radius: 20px;
+      padding: 20px 28px;
+      min-width: 280px;
+      max-width: 340px;
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      box-shadow:
+        0 8px 32px rgba(0,0,0,0.5),
+        0 0 0 1px rgba(200,169,110,0.05) inset;
+    }
+
+    .player-info {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin-bottom: 16px;
+    }
+
+    .album-art {
+      width: 52px;
+      height: 52px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #1a3a6e 0%, #0a1628 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 1px solid rgba(200,169,110,0.3);
+      flex-shrink: 0;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .album-art svg {
+      width: 26px;
+      height: 26px;
+    }
+
+    .album-art.spinning {
+      animation: spinSlow 8s linear infinite;
+    }
+
+    .track-meta {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .track-title {
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--white);
+      letter-spacing: 0.06em;
+      margin-bottom: 3px;
+    }
+
+    .track-artist {
+      font-size: 12px;
+      color: var(--gold);
+      opacity: 0.85;
+      letter-spacing: 0.08em;
+    }
+
+    /* ── Progress bar ── */
+    .progress-wrap {
+      margin-bottom: 14px;
+    }
+
+    .progress-bar-bg {
+      width: 100%;
+      height: 3px;
+      background: rgba(255,255,255,0.12);
+      border-radius: 99px;
+      position: relative;
+      cursor: pointer;
+    }
+
+    .progress-bar-fill {
+      height: 100%;
+      background: linear-gradient(to right, var(--ocean), var(--gold));
+      border-radius: 99px;
+      width: 0%;
+      transition: width 0.5s linear;
+      position: relative;
+    }
+
+    .progress-bar-fill::after {
+      content: '';
+      position: absolute;
+      right: -5px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 10px;
+      height: 10px;
+      background: var(--gold);
+      border-radius: 50%;
+      box-shadow: 0 0 6px rgba(200,169,110,0.8);
+    }
+
+    .progress-times {
+      display: flex;
+      justify-content: space-between;
+      margin-top: 6px;
+      font-size: 11px;
+      color: rgba(245,240,232,0.45);
+      letter-spacing: 0.04em;
+    }
+
+    /* ── Controls ── */
+    .controls {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 24px;
+    }
+
+    .ctrl-btn {
+      background: none;
+      border: none;
+      cursor: pointer;
+      padding: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: opacity 0.2s, transform 0.15s;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .ctrl-btn:active {
+      transform: scale(0.9);
+      opacity: 0.7;
+    }
+
+    .ctrl-btn svg {
+      color: rgba(245,240,232,0.6);
+    }
+
+    .ctrl-btn.play-btn {
+      width: 50px;
+      height: 50px;
+      background: linear-gradient(135deg, var(--ocean) 0%, var(--gold) 100%);
+      border-radius: 50%;
+      box-shadow:
+        0 4px 16px rgba(200,169,110,0.35),
+        0 0 0 1px rgba(200,169,110,0.2) inset;
+    }
+
+    .ctrl-btn.play-btn svg {
+      color: var(--white);
+      width: 22px;
+      height: 22px;
+    }
+
+    /* ── Volume ── */
+    .volume-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-top: 14px;
+    }
+
+    .volume-row svg {
+      color: rgba(245,240,232,0.4);
+      flex-shrink: 0;
+    }
+
+    input[type=range].volume-slider {
+      flex: 1;
+      -webkit-appearance: none;
+      height: 3px;
+      border-radius: 99px;
+      background: rgba(255,255,255,0.12);
+      outline: none;
+      cursor: pointer;
+    }
+
+    input[type=range].volume-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 13px;
+      height: 13px;
+      background: var(--gold);
+      border-radius: 50%;
+      box-shadow: 0 0 6px rgba(200,169,110,0.7);
+    }
+
+    /* ── Status pill ── */
+    .status-pill {
+      position: fixed;
+      top: 20px;
+      right: 20px;
+      z-index: 10;
+      background: rgba(13,32,68,0.7);
+      border: 1px solid rgba(200,169,110,0.25);
+      border-radius: 99px;
+      padding: 6px 14px;
+      font-size: 12px;
+      letter-spacing: 0.06em;
+      color: var(--gold);
+      backdrop-filter: blur(12px);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      opacity: 0;
+      animation: fadeUp 1s ease forwards 2.2s;
+    }
+
+    .dot-pulse {
+      width: 7px;
+      height: 7px;
+      background: var(--gold);
+      border-radius: 50%;
+      animation: pulse 1.5s ease-in-out infinite;
+    }
+
+    /* ── Wave visualizer ── */
+    .wave-wrap {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: 120px;
+      z-index: 1;
+      pointer-events: none;
+      opacity: 0;
+      animation: fadeIn 2s ease forwards 2.4s;
+    }
+
+    #wave-canvas {
+      width: 100%;
+      height: 100%;
+    }
+
+    /* ── Keyframes ── */
+    @keyframes fadeUp {
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes fadeIn {
+      to { opacity: 1; }
+    }
+
+    @keyframes spinSlow {
+      from { transform: rotate(0deg); }
+      to   { transform: rotate(360deg); }
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50%       { opacity: 0.5; transform: scale(0.85); }
+    }
+
+    @keyframes floatButter {
+      0%   { transform: translate(0, 0)   rotate(0deg)   scale(1); }
+      25%  { transform: translate(12px, -18px) rotate(8deg)  scale(1.05); }
+      50%  { transform: translate(24px, 0px)  rotate(-4deg) scale(0.96); }
+      75%  { transform: translate(8px, 18px)  rotate(6deg)  scale(1.03); }
+      100% { transform: translate(0, 0)   rotate(0deg)   scale(1); }
+    }
+
+    @keyframes wingFlap {
+      0%, 100% { d: path("M10,30 Q0,5 20,2 Q35,0 40,30 Z"); }
+      50%       { d: path("M10,30 Q0,15 20,10 Q35,5 40,30 Z"); }
+    }
+
+    /* Touch hint */
+    .touch-hint {
+      position: fixed;
+      bottom: 36px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 10;
+      font-size: 11px;
+      color: rgba(245,240,232,0.28);
+      letter-spacing: 0.15em;
+      pointer-events: none;
+      opacity: 0;
+      animation: fadeUp 1s ease forwards 3s;
+    }
+
+    /* Audio source input overlay */
+    .audio-input-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 20;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(2, 10, 24, 0.88);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      padding: 24px;
+      opacity: 0;
+      animation: fadeIn 0.8s ease forwards 0.3s;
+    }
+
+    .audio-input-box {
+      background: rgba(13, 32, 68, 0.85);
+      border: 1px solid rgba(200, 169, 110, 0.3);
+      border-radius: 24px;
+      padding: 36px 28px 28px;
+      width: 100%;
+      max-width: 360px;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.6), 0 0 0 1px rgba(200,169,110,0.08) inset;
+      text-align: center;
+    }
+
+    .audio-input-butterfly {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 20px;
+    }
+
+    .audio-input-title {
+      font-family: 'Ma Shan Zheng', cursive, serif;
+      font-size: 38px;
+      color: var(--white);
+      letter-spacing: 0.12em;
+      text-shadow: 0 0 30px rgba(200,169,110,0.5);
+      margin-bottom: 4px;
+    }
+
+    .audio-input-artist {
+      font-size: 12px;
+      letter-spacing: 0.4em;
+      color: var(--gold);
+      margin-bottom: 28px;
+      font-weight: 300;
+    }
+
+    .audio-input-hint {
+      font-size: 13px;
+      color: rgba(245,240,232,0.55);
+      letter-spacing: 0.05em;
+      margin-bottom: 16px;
+      line-height: 1.7;
+    }
+
+    .audio-url-input {
+      width: 100%;
+      background: rgba(5, 13, 26, 0.7);
+      border: 1px solid rgba(200,169,110,0.2);
+      border-radius: 12px;
+      padding: 12px 16px;
+      font-size: 13px;
+      color: var(--white);
+      outline: none;
+      margin-bottom: 12px;
+      letter-spacing: 0.03em;
+      font-family: 'Noto Serif SC', serif;
+      transition: border-color 0.2s;
+      -webkit-appearance: none;
+    }
+
+    .audio-url-input::placeholder {
+      color: rgba(245,240,232,0.25);
+    }
+
+    .audio-url-input:focus {
+      border-color: rgba(200,169,110,0.5);
+    }
+
+    .audio-confirm-btn {
+      width: 100%;
+      padding: 14px;
+      background: linear-gradient(135deg, var(--ocean), var(--gold));
+      border: none;
+      border-radius: 12px;
+      color: var(--white);
+      font-size: 14px;
+      letter-spacing: 0.15em;
+      cursor: pointer;
+      font-family: 'Noto Serif SC', serif;
+      font-weight: 600;
+      box-shadow: 0 4px 16px rgba(200,169,110,0.25);
+      transition: opacity 0.2s, transform 0.15s;
+      -webkit-tap-highlight-color: transparent;
+      margin-bottom: 12px;
+    }
+
+    .audio-confirm-btn:active {
+      opacity: 0.8;
+      transform: scale(0.98);
+    }
+
+    .audio-skip-btn {
+      background: none;
+      border: none;
+      color: rgba(245,240,232,0.3);
+      font-size: 12px;
+      letter-spacing: 0.1em;
+      cursor: pointer;
+      font-family: 'Noto Serif SC', serif;
+      padding: 4px;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .audio-skip-btn:hover {
+      color: rgba(245,240,232,0.5);
+    }
+
+    .audio-divider {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin: 18px 0 16px;
+      color: rgba(245,240,232,0.3);
+      font-size: 12px;
+      letter-spacing: 0.2em;
+    }
+
+    .audio-divider::before,
+    .audio-divider::after {
+      content: '';
+      flex: 1;
+      height: 1px;
+      background: rgba(200,169,110,0.18);
+    }
+
+    .hidden {
+      display: none !important;
+    }
+  </style>
+</head>
+<body>
+
+<!-- Audio source input overlay -->
+<div class="audio-input-overlay" id="audio-overlay">
+  <div class="audio-input-box">
+    <div class="audio-input-butterfly">
+      <svg viewBox="0 0 60 60" width="56" height="56" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M30,30 Q14,10 7,14 Q1,18 8,28 Q14,36 30,30Z" fill="#c8a96e" opacity="0.9"/>
+        <path d="M30,30 Q46,10 53,14 Q59,18 52,28 Q46,36 30,30Z" fill="#c8a96e" opacity="0.9"/>
+        <path d="M30,30 Q17,39 13,48 Q10,56 20,52 Q25,49 30,30Z" fill="#a08050" opacity="0.85"/>
+        <path d="M30,30 Q43,39 47,48 Q50,56 40,52 Q35,49 30,30Z" fill="#a08050" opacity="0.85"/>
+        <line x1="30" y1="20" x2="26" y2="12" stroke="#c8a96e" stroke-width="1.5" stroke-linecap="round"/>
+        <line x1="30" y1="20" x2="34" y2="12" stroke="#c8a96e" stroke-width="1.5" stroke-linecap="round"/>
+        <circle cx="26" cy="11" r="2" fill="#c8a96e" opacity="0.7"/>
+        <circle cx="34" cy="11" r="2" fill="#c8a96e" opacity="0.7"/>
+        <line x1="30" y1="20" x2="30" y2="46" stroke="#c8a96e" stroke-width="1.5" stroke-linecap="round"/>
+      </svg>
+    </div>
+    <div class="audio-input-title">蝴蝶</div>
+    <div class="audio-input-artist">陶喆 · David Tao</div>
+    <div class="audio-input-hint">蝴蝶飞不过沧海<br/>又有谁忍心责怪</div>
+    <button class="audio-confirm-btn" id="audio-enter-btn">轻触进入 · 聆听</button>
+  </div>
+</div>
+
+<!-- Background canvas -->
+<canvas id="bg-canvas"></canvas>
+
+<!-- Butterfly SVG layer -->
+<div id="butterfly-layer"></div>
+
+<!-- Wave visualizer -->
+<div class="wave-wrap">
+  <canvas id="wave-canvas"></canvas>
+</div>
+
+<!-- Status pill -->
+<div class="status-pill">
+  <div class="dot-pulse" id="status-dot"></div>
+  <span id="status-text">正在播放</span>
+</div>
+
+<!-- Main scene -->
+<div class="scene">
+  <!-- Title -->
+  <div class="title-block">
+    <div class="song-name">蝴蝶</div>
+    <div class="artist-name">陶喆 · David Tao</div>
+  </div>
+
+  <!-- Lyric -->
+  <div class="lyric-block">
+    <div class="lyric-mark">"</div>
+    <div class="lyric-text">
+      <span class="highlight">蝴蝶飞不过沧海</span>
+      <span>又有谁忍心责怪</span>
+    </div>
+  </div>
+
+  <!-- Player card -->
+  <div class="player-wrapper">
+    <div class="player-card">
+      <div class="player-info">
+        <div class="album-art" id="album-art">
+          <!-- Butterfly icon -->
+          <svg viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M20 20 Q10 6 4 10 Q-2 14 4 22 Q8 28 20 20Z" fill="#c8a96e" opacity="0.9"/>
+            <path d="M20 20 Q30 6 36 10 Q42 14 36 22 Q32 28 20 20Z" fill="#c8a96e" opacity="0.9"/>
+            <path d="M20 20 Q11 26 8 32 Q6 38 14 34 Q18 32 20 20Z" fill="#a08050" opacity="0.8"/>
+            <path d="M20 20 Q29 26 32 32 Q34 38 26 34 Q22 32 20 20Z" fill="#a08050" opacity="0.8"/>
+            <line x1="20" y1="14" x2="17" y2="9" stroke="#c8a96e" stroke-width="1.2" stroke-linecap="round"/>
+            <line x1="20" y1="14" x2="23" y2="9" stroke="#c8a96e" stroke-width="1.2" stroke-linecap="round"/>
+            <circle cx="17" cy="8.5" r="1.2" fill="#c8a96e" opacity="0.6"/>
+            <circle cx="23" cy="8.5" r="1.2" fill="#c8a96e" opacity="0.6"/>
+            <line x1="20" y1="14" x2="20" y2="32" stroke="#c8a96e" stroke-width="1" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <div class="track-meta">
+          <div class="track-title">蝴蝶</div>
+          <div class="track-artist">陶喆 · 2002</div>
+        </div>
+      </div>
+
+      <!-- Progress -->
+      <div class="progress-wrap">
+        <div class="progress-bar-bg" id="progress-bg">
+          <div class="progress-bar-fill" id="progress-fill"></div>
+        </div>
+        <div class="progress-times">
+          <span id="time-current">0:00</span>
+          <span id="time-total">3:54</span>
+        </div>
+      </div>
+
+      <!-- Controls -->
+      <div class="controls">
+        <!-- Prev -->
+        <button class="ctrl-btn" id="btn-prev" aria-label="上一首">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M6 6h2v12H6V6zm3.5 6 8.5 6V6l-8.5 6z"/>
+          </svg>
+        </button>
+        <!-- Play/Pause -->
+        <button class="ctrl-btn play-btn" id="btn-play" aria-label="播放/暂停">
+          <svg id="icon-play" width="22" height="22" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M8 5v14l11-7z"/>
+          </svg>
+          <svg id="icon-pause" width="22" height="22" viewBox="0 0 24 24" fill="currentColor" style="display:none">
+            <path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/>
+          </svg>
+        </button>
+        <!-- Next -->
+        <button class="ctrl-btn" id="btn-next" aria-label="下一首">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M6 18l8.5-6L6 6v12zm2.5-6 5.5 4V8l-5.5 4zM16 6h2v12h-2V6z"/>
+          </svg>
+        </button>
+      </div>
+
+      <!-- Volume -->
+      <div class="volume-row">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+          <path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02z"/>
+        </svg>
+        <input type="range" class="volume-slider" id="volume-slider" min="0" max="1" step="0.01" value="0.8" aria-label="音量"/>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+          <path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/>
+        </svg>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="touch-hint">轻触屏幕 · 召唤蝴蝶</div>
+
+<!-- Hidden audio element -->
+<audio id="audio" loop preload="auto" playsinline webkit-playsinline src="M500003el2Wd29Shhj.mp3"></audio>
+
+<script>
+/* ─────────────────────────────────────────────
+   CONSTANTS & GLOBAL STATE
+───────────────────────────────────────────── */
+const audio        = document.getElementById('audio');
+const btnPlay      = document.getElementById('btn-play');
+const iconPlay     = document.getElementById('icon-play');
+const iconPause    = document.getElementById('icon-pause');
+const progressFill = document.getElementById('progress-fill');
+const progressBg   = document.getElementById('progress-bg');
+const timeCurrent  = document.getElementById('time-current');
+const timeTotal    = document.getElementById('time-total');
+const volumeSlider = document.getElementById('volume-slider');
+const albumArt     = document.getElementById('album-art');
+const statusText   = document.getElementById('status-text');
+const statusDot    = document.getElementById('status-dot');
+const bgCanvas     = document.getElementById('bg-canvas');
+const bgCtx        = bgCanvas.getContext('2d');
+const waveCanvas   = document.getElementById('wave-canvas');
+const waveCtx      = waveCanvas.getContext('2d');
+const butterflyLayer = document.getElementById('butterfly-layer');
+
+let isPlaying = false;
+let totalSecs = 234; // 3:54 fallback
+let butterflies = [];
+let stars = [];
+let wavePhase = 0;
+let ripples = [];
+
+/* ─────────────────────────────────────────────
+   CANVAS RESIZE
+───────────────────────────────────────────── */
+function resizeCanvases() {
+  bgCanvas.width   = window.innerWidth;
+  bgCanvas.height  = window.innerHeight;
+  waveCanvas.width = window.innerWidth;
+  waveCanvas.height = 120;
+}
+window.addEventListener('resize', resizeCanvases);
+resizeCanvases();
+
+/* ─────────────────────────────────────────────
+   STAR FIELD
+───────────────────────────────────────────── */
+function initStars() {
+  stars = [];
+  const count = Math.min(160, Math.floor(window.innerWidth * window.innerHeight / 5000));
+  for (let i = 0; i < count; i++) {
+    stars.push({
+      x: Math.random() * bgCanvas.width,
+      y: Math.random() * bgCanvas.height * 0.75,
+      r: Math.random() * 1.4 + 0.3,
+      alpha: Math.random() * 0.7 + 0.2,
+      twinkleSpeed: Math.random() * 0.02 + 0.005,
+      twinkleOffset: Math.random() * Math.PI * 2
+    });
+  }
+}
+initStars();
+window.addEventListener('resize', initStars);
+
+/* ─────────────────────────────────────────────
+   BACKGROUND DRAW
+───────────────────────────────────────────── */
+let bgFrame = 0;
+function drawBackground() {
+  bgFrame += 0.008;
+  const W = bgCanvas.width;
+  const H = bgCanvas.height;
+  bgCtx.clearRect(0, 0, W, H);
+
+  // Deep night sky gradient
+  const sky = bgCtx.createLinearGradient(0, 0, 0, H);
+  sky.addColorStop(0,   '#020a18');
+  sky.addColorStop(0.4, '#050d1a');
+  sky.addColorStop(0.7, '#0a1628');
+  sky.addColorStop(1,   '#0d1f3c');
+  bgCtx.fillStyle = sky;
+  bgCtx.fillRect(0, 0, W, H);
+
+  // Nebula glow
+  const nebula = bgCtx.createRadialGradient(W * 0.5, H * 0.35, 0, W * 0.5, H * 0.35, W * 0.55);
+  nebula.addColorStop(0,   'rgba(30, 60, 120, 0.22)');
+  nebula.addColorStop(0.5, 'rgba(15, 35, 80, 0.10)');
+  nebula.addColorStop(1,   'transparent');
+  bgCtx.fillStyle = nebula;
+  bgCtx.fillRect(0, 0, W, H);
+
+  // Gold accent glow (moon-like)
+  const glow = bgCtx.createRadialGradient(W * 0.72, H * 0.15, 0, W * 0.72, H * 0.15, W * 0.28);
+  glow.addColorStop(0,   'rgba(200, 169, 110, 0.07)');
+  glow.addColorStop(0.5, 'rgba(200, 169, 110, 0.03)');
+  glow.addColorStop(1,   'transparent');
+  bgCtx.fillStyle = glow;
+  bgCtx.fillRect(0, 0, W, H);
+
+  // Stars
+  stars.forEach(s => {
+    const twinkle = Math.sin(bgFrame * (s.twinkleSpeed * 60) + s.twinkleOffset);
+    const a = s.alpha * (0.7 + 0.3 * twinkle);
+    bgCtx.beginPath();
+    bgCtx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+    bgCtx.fillStyle = `rgba(245, 240, 232, ${a})`;
+    bgCtx.fill();
+  });
+
+  // Ripples (touch effect)
+  ripples = ripples.filter(r => r.alpha > 0.01);
+  ripples.forEach(r => {
+    r.radius += 2.5;
+    r.alpha  *= 0.94;
+    bgCtx.beginPath();
+    bgCtx.arc(r.x, r.y, r.radius, 0, Math.PI * 2);
+    bgCtx.strokeStyle = `rgba(200, 169, 110, ${r.alpha})`;
+    bgCtx.lineWidth = 1.2;
+    bgCtx.stroke();
+  });
+
+  // Horizon mist
+  const mist = bgCtx.createLinearGradient(0, H * 0.65, 0, H);
+  mist.addColorStop(0, 'rgba(26, 58, 110, 0)');
+  mist.addColorStop(1, 'rgba(13, 32, 68, 0.55)');
+  bgCtx.fillStyle = mist;
+  bgCtx.fillRect(0, H * 0.65, W, H * 0.35);
+}
+
+/* ─────────────────────────────────────────────
+   WAVE VISUALIZER
+───────────────────────────────────────────── */
+function drawWave() {
+  if (!isPlaying) {
+    waveCtx.clearRect(0, 0, waveCanvas.width, waveCanvas.height);
+    return;
+  }
+  const W = waveCanvas.width;
+  const H = waveCanvas.height;
+  waveCtx.clearRect(0, 0, W, H);
+
+  wavePhase += 0.04;
+
+  for (let layer = 0; layer < 3; layer++) {
+    const alpha  = [0.18, 0.12, 0.07][layer];
+    const amp    = [22, 14, 9][layer];
+    const freq   = [0.012, 0.018, 0.025][layer];
+    const offset = [0, Math.PI * 0.66, Math.PI * 1.33][layer];
+
+    waveCtx.beginPath();
+    for (let x = 0; x <= W; x += 2) {
+      const y = H - 30
+        + Math.sin(x * freq + wavePhase + offset) * amp
+        + Math.sin(x * freq * 1.7 + wavePhase * 1.3 + offset) * (amp * 0.4);
+      if (x === 0) waveCtx.moveTo(x, y);
+      else         waveCtx.lineTo(x, y);
+    }
+    waveCtx.lineTo(W, H);
+    waveCtx.lineTo(0, H);
+    waveCtx.closePath();
+
+    const grad = waveCtx.createLinearGradient(0, H - 60, 0, H);
+    grad.addColorStop(0, `rgba(200,169,110, ${alpha})`);
+    grad.addColorStop(1, `rgba(13, 32, 68,  0)`);
+    waveCtx.fillStyle = grad;
+    waveCtx.fill();
+  }
+}
+
+/* ─────────────────────────────────────────────
+   BUTTERFLY ENGINE
+───────────────────────────────────────────── */
+class Butterfly {
+  constructor(x, y, size = 1, auto = false) {
+    this.x    = x ?? Math.random() * window.innerWidth;
+    this.y    = y ?? Math.random() * window.innerHeight * 0.8;
+    this.size = size * (0.7 + Math.random() * 0.6);
+    this.vx   = (Math.random() - 0.5) * 0.8;
+    this.vy   = (Math.random() - 0.5) * 0.5 - 0.2;
+    this.flapAngle = Math.random() * Math.PI * 2;
+    this.flapSpeed = 0.08 + Math.random() * 0.06;
+    this.hue      = 35 + Math.random() * 20;        // golden tones
+    this.alpha    = 0;
+    this.targetAlpha = 0.55 + Math.random() * 0.35;
+    this.alive    = true;
+    this.life     = 0;
+    this.maxLife  = auto ? 180 + Math.random() * 120 : 280 + Math.random() * 200;
+    this.el       = null;
+    this._createSVG();
+  }
+
+  _createSVG() {
+    const ns  = 'http://www.w3.org/2000/svg';
+    const s   = 44 * this.size;
+    const svg = document.createElementNS(ns, 'svg');
+    svg.setAttribute('viewBox', '0 0 44 44');
+    svg.setAttribute('width',  s);
+    svg.setAttribute('height', s);
+    svg.style.position  = 'absolute';
+    svg.style.pointerEvents = 'none';
+    svg.style.transformOrigin = 'center';
+    svg.style.willChange = 'transform, opacity';
+
+    // Wing shapes
+    const colors = [
+      `hsl(${this.hue}, 55%, 65%)`,
+      `hsl(${this.hue + 8}, 45%, 45%)`,
+      `hsl(${this.hue - 5}, 60%, 55%)`
+    ];
+
+    const leftTop  = document.createElementNS(ns, 'path');
+    const rightTop = document.createElementNS(ns, 'path');
+    const leftBot  = document.createElementNS(ns, 'path');
+    const rightBot = document.createElementNS(ns, 'path');
+    const body     = document.createElementNS(ns, 'line');
+    const ant1     = document.createElementNS(ns, 'line');
+    const ant2     = document.createElementNS(ns, 'line');
+    const antDot1  = document.createElementNS(ns, 'circle');
+    const antDot2  = document.createElementNS(ns, 'circle');
+
+    leftTop.setAttribute('d', 'M22,22 Q10,6 5,10 Q0,14 6,21 Q10,26 22,22Z');
+    leftTop.setAttribute('fill', colors[0]);
+    leftTop.setAttribute('opacity', '0.9');
+
+    rightTop.setAttribute('d', 'M22,22 Q34,6 39,10 Q44,14 38,21 Q34,26 22,22Z');
+    rightTop.setAttribute('fill', colors[0]);
+    rightTop.setAttribute('opacity', '0.9');
+
+    leftBot.setAttribute('d', 'M22,22 Q12,28 9,34 Q7,40 14,37 Q18,35 22,22Z');
+    leftBot.setAttribute('fill', colors[1]);
+    leftBot.setAttribute('opacity', '0.8');
+
+    rightBot.setAttribute('d', 'M22,22 Q32,28 35,34 Q37,40 30,37 Q26,35 22,22Z');
+    rightBot.setAttribute('fill', colors[1]);
+    rightBot.setAttribute('opacity', '0.8');
+
+    body.setAttribute('x1', '22'); body.setAttribute('y1', '14');
+    body.setAttribute('x2', '22'); body.setAttribute('y2', '34');
+    body.setAttribute('stroke', colors[2]);
+    body.setAttribute('stroke-width', '1.5');
+    body.setAttribute('stroke-linecap', 'round');
+
+    ant1.setAttribute('x1', '22'); ant1.setAttribute('y1', '14');
+    ant1.setAttribute('x2', '18'); ant1.setAttribute('y2', '8');
+    ant1.setAttribute('stroke', colors[2]);
+    ant1.setAttribute('stroke-width', '1');
+    ant1.setAttribute('stroke-linecap', 'round');
+
+    ant2.setAttribute('x1', '22'); ant2.setAttribute('y1', '14');
+    ant2.setAttribute('x2', '26'); ant2.setAttribute('y2', '8');
+    ant2.setAttribute('stroke', colors[2]);
+    ant2.setAttribute('stroke-width', '1');
+    ant2.setAttribute('stroke-linecap', 'round');
+
+    antDot1.setAttribute('cx', '18'); antDot1.setAttribute('cy', '7.5'); antDot1.setAttribute('r', '1.5');
+    antDot1.setAttribute('fill', colors[0]);
+
+    antDot2.setAttribute('cx', '26'); antDot2.setAttribute('cy', '7.5'); antDot2.setAttribute('r', '1.5');
+    antDot2.setAttribute('fill', colors[0]);
+
+    // Wing shimmer
+    const shimmer = document.createElementNS(ns, 'ellipse');
+    shimmer.setAttribute('cx', '15'); shimmer.setAttribute('cy', '16');
+    shimmer.setAttribute('rx', '4'); shimmer.setAttribute('ry', '3');
+    shimmer.setAttribute('fill', 'rgba(255,255,255,0.18)');
+    shimmer.setAttribute('transform', 'rotate(-20,15,16)');
+
+    svg.appendChild(leftTop); svg.appendChild(rightTop);
+    svg.appendChild(leftBot);  svg.appendChild(rightBot);
+    svg.appendChild(shimmer);
+    svg.appendChild(body);
+    svg.appendChild(ant1); svg.appendChild(ant2);
+    svg.appendChild(antDot1); svg.appendChild(antDot2);
+
+    this.leftTop  = leftTop;
+    this.rightTop = rightTop;
+    this.leftBot  = leftBot;
+    this.rightBot = rightBot;
+    this.el       = svg;
+    butterflyLayer.appendChild(svg);
+  }
+
+  _updateWings() {
+    this.flapAngle += this.flapSpeed;
+    const flap = Math.abs(Math.sin(this.flapAngle)); // 0-1
+
+    // Interpolate wing paths based on flap
+    const lt = `M22,22 Q${10 - flap*8},${6 + flap*10} ${5 + flap*6},${10 + flap*6} Q0,14 ${6 - flap*2},${21 - flap*2} Q${10 - flap*2},26 22,22Z`;
+    const rt = `M22,22 Q${34 + flap*8},${6 + flap*10} ${39 - flap*6},${10 + flap*6} Q44,14 ${38 + flap*2},${21 - flap*2} Q${34 + flap*2},26 22,22Z`;
+    const lb = `M22,22 Q${12 + flap*4},${28 - flap*4} ${9 + flap*3},${34 - flap*4} Q7,40 14,37 Q18,35 22,22Z`;
+    const rb = `M22,22 Q${32 - flap*4},${28 - flap*4} ${35 - flap*3},${34 - flap*4} Q37,40 30,37 Q26,35 22,22Z`;
+
+    this.leftTop.setAttribute('d', lt);
+    this.rightTop.setAttribute('d', rt);
+    this.leftBot.setAttribute('d', lb);
+    this.rightBot.setAttribute('d', rb);
+  }
+
+  update() {
+    if (!this.alive) return;
+    this.life++;
+
+    // Fade in / out
+    const fadeIn  = Math.min(1, this.life / 30);
+    const fadeOut = this.life > this.maxLife - 40 ? Math.max(0, 1 - (this.life - (this.maxLife - 40)) / 40) : 1;
+    this.alpha = this.targetAlpha * fadeIn * fadeOut;
+
+    if (this.life >= this.maxLife) {
+      this.destroy();
+      return;
+    }
+
+    // Gentle drift
+    this.vx += (Math.random() - 0.5) * 0.04;
+    this.vy += (Math.random() - 0.5) * 0.03 - 0.005;
+    this.vx *= 0.97;
+    this.vy *= 0.97;
+    this.x  += this.vx;
+    this.y  += this.vy;
+
+    // Wrap edges
+    if (this.x < -60)  this.x = window.innerWidth  + 50;
+    if (this.x > window.innerWidth  + 60) this.x = -50;
+    if (this.y < -60)  this.y = window.innerHeight * 0.85;
+    if (this.y > window.innerHeight * 0.9) this.vy -= 0.1;
+
+    this._updateWings();
+
+    // Apply to DOM
+    const s = 44 * this.size;
+    this.el.style.left    = `${this.x - s / 2}px`;
+    this.el.style.top     = `${this.y - s / 2}px`;
+    this.el.style.opacity = this.alpha;
+    this.el.style.transform = `rotate(${this.vx * 12}deg)`;
+  }
+
+  destroy() {
+    this.alive = false;
+    if (this.el && this.el.parentNode) this.el.parentNode.removeChild(this.el);
+  }
+}
+
+/* ─────────────────────────────────────────────
+   BUTTERFLY SPAWN
+───────────────────────────────────────────── */
+function spawnAuto() {
+  if (butterflies.filter(b => b.alive).length < 12) {
+    const edge = Math.random();
+    let x, y;
+    if (edge < 0.25) { x = -20; y = Math.random() * window.innerHeight * 0.7; }
+    else if (edge < 0.5) { x = window.innerWidth + 20; y = Math.random() * window.innerHeight * 0.7; }
+    else { x = Math.random() * window.innerWidth; y = Math.random() < 0.5 ? -20 : window.innerHeight * 0.85; }
+    butterflies.push(new Butterfly(x, y, 0.8, true));
+  }
+}
+
+// Touch/click spawns burst
+function spawnBurst(x, y) {
+  const count = 4 + Math.floor(Math.random() * 4);
+  for (let i = 0; i < count; i++) {
+    setTimeout(() => {
+      butterflies.push(new Butterfly(x + (Math.random()-0.5)*60, y + (Math.random()-0.5)*60, 0.9 + Math.random()*0.5));
+    }, i * 80);
+  }
+  ripples.push({ x, y, radius: 5, alpha: 0.55 });
+}
+
+document.addEventListener('click',      e => spawnBurst(e.clientX, e.clientY));
+document.addEventListener('touchstart', e => {
+  Array.from(e.touches).forEach(t => spawnBurst(t.clientX, t.clientY));
+}, { passive: true });
+
+/* ─────────────────────────────────────────────
+   MAIN LOOP
+───────────────────────────────────────────── */
+let lastSpawn = 0;
+function loop(ts) {
+  drawBackground();
+  drawWave();
+
+  butterflies = butterflies.filter(b => b.alive);
+  butterflies.forEach(b => b.update());
+
+  if (ts - lastSpawn > 2200) {
+    spawnAuto();
+    lastSpawn = ts;
+  }
+
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+
+// Initial butterflies
+for (let i = 0; i < 6; i++) {
+  setTimeout(() => butterflies.push(new Butterfly(null, null, 0.9, true)), i * 400);
+}
+
+/* ─────────────────────────────────────────────
+   AUDIO CONTROLS
+───────────────────────────────────────────── */
+function fmtTime(s) {
+  const m = Math.floor(s / 60);
+  const sec = Math.floor(s % 60);
+  return `${m}:${sec.toString().padStart(2, '0')}`;
+}
+
+function setPlayState(playing) {
+  isPlaying = playing;
+  iconPlay.style.display  = playing ? 'none'  : '';
+  iconPause.style.display = playing ? ''      : 'none';
+  if (playing) {
+    albumArt.classList.add('spinning');
+    statusText.textContent = '正在播放';
+    statusDot.style.animationPlayState = 'running';
+  } else {
+    albumArt.classList.remove('spinning');
+    statusText.textContent = '已暂停';
+    statusDot.style.animationPlayState = 'paused';
+  }
+}
+
+btnPlay.addEventListener('click', e => {
+  e.stopPropagation();
+  if (isPlaying) {
+    audio.pause();
+    setPlayState(false);
+  } else {
+    audio.play().then(() => setPlayState(true)).catch(() => {
+      statusText.textContent = '加载中，请稍候';
+      setPlayState(false);
+    });
+  }
+});
+
+audio.addEventListener('loadedmetadata', () => {
+  totalSecs = audio.duration;
+  timeTotal.textContent = fmtTime(totalSecs);
+});
+
+audio.addEventListener('timeupdate', () => {
+  const pct = audio.currentTime / (audio.duration || totalSecs) * 100;
+  progressFill.style.width = `${pct}%`;
+  timeCurrent.textContent  = fmtTime(audio.currentTime);
+});
+
+audio.addEventListener('ended', () => setPlayState(false));
+audio.addEventListener('error', () => {
+  statusText.textContent = '音频加载失败，请检查网络';
+});
+
+volumeSlider.addEventListener('input', e => {
+  e.stopPropagation();
+  audio.volume = parseFloat(volumeSlider.value);
+});
+
+progressBg.addEventListener('click', e => {
+  e.stopPropagation();
+  const rect = progressBg.getBoundingClientRect();
+  const pct  = (e.clientX - rect.left) / rect.width;
+  audio.currentTime = pct * (audio.duration || totalSecs);
+});
+
+/* ─────────────────────────────────────────────
+   AUDIO SOURCE OVERLAY
+───────────────────────────────────────────── */
+const audioOverlay = document.getElementById('audio-overlay');
+const audioEnterBtn = document.getElementById('audio-enter-btn');
+
+function dismissOverlay() {
+  audioOverlay.style.transition = 'opacity 0.6s ease';
+  audioOverlay.style.opacity = '0';
+  setTimeout(() => audioOverlay.classList.add('hidden'), 600);
+}
+
+// "轻触进入" — user gesture unlocks audio playback (required on mobile)
+let entering = false;
+audioEnterBtn.addEventListener('click', e => {
+  e.stopPropagation();
+  if (entering) return;
+  entering = true;
+  audioEnterBtn.textContent = '加载中…';
+  audio.volume = parseFloat(volumeSlider.value);
+
+  const p = audio.play();
+  if (p !== undefined) {
+    p.then(() => {
+      setPlayState(true);
+      dismissOverlay();
+    }).catch(() => {
+      // Playback failed — let user retry
+      entering = false;
+      audioEnterBtn.textContent = '重试播放';
+      statusText.textContent = '网络较慢，请重试';
+    });
+  } else {
+    setPlayState(true);
+    dismissOverlay();
+  }
+});
+
+// Try silent autoplay attempt on load (in case browser allows it, e.g. desktop)
+window.addEventListener('load', () => {
+  audio.volume = parseFloat(volumeSlider.value);
+  audio.play().then(() => {
+    setPlayState(true);
+    dismissOverlay();
+  }).catch(() => {
+    // Autoplay blocked (normal on mobile) — overlay stays, waiting for user tap
+  });
+});
+
+// Prevent overlay clicks from spawning butterflies
+audioOverlay.addEventListener('click', e => e.stopPropagation());
+audioOverlay.addEventListener('touchstart', e => e.stopPropagation(), { passive: true });
+
+// Keyboard shortcuts
+document.addEventListener('keydown', e => {
+  if (e.code === 'Space') {
+    e.preventDefault();
+    btnPlay.click();
+  }
+});
+</script>
+</body>
+</html>
